@@ -8,7 +8,7 @@ from nn.data import iterate_minibatches
 from nn.losses import SoftmaxCrossEntropy
 
 
-def evaluate(model, x: np.ndarray, y: np.ndarray, batch_size: int = 1000) -> tuple[float, float]:
+def evaluate(model, x: np.ndarray, y: np.ndarray, batch_size: int = 250) -> tuple[float, float]:
     """Mean loss and accuracy in inference mode."""
     loss_fn = SoftmaxCrossEntropy()
     total_loss, correct = 0.0, 0

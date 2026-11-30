@@ -9,6 +9,8 @@ once, at the very end of the project, by scripts/evaluate.py.
 
 import argparse
 import json
+import platform
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,6 +29,15 @@ from nn.data import load_mnist  # noqa: E402
 from nn.train import fit  # noqa: E402
 
 DOCS = ROOT / "docs"
+RESULTS = ROOT / "results"  # trained weights, ignored by git
+
+
+def cpu_name() -> str:
+    try:
+        return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return platform.processor() or platform.machine()
 
 
 def plot_history(history: dict, title: str, path: Path) -> None:
@@ -61,14 +72,18 @@ def main() -> None:
     epochs = args.epochs or settings["epochs"]
 
     history = fit(model, optimizer, data["train"], data["val"], epochs, settings["batch_size"], rng,
-                  lr_schedule=settings["lr_schedule"])
+                  lr_schedule=settings["lr_schedule"], transform=settings["transform"])
 
+    RESULTS.mkdir(exist_ok=True)
+    model.save(RESULTS / f"{args.config}.npz")
     DOCS.mkdir(exist_ok=True)
-    (DOCS / f"{args.config}_history.json").write_text(json.dumps(history, indent=1))
+    meta = dict(config=args.config, seed=args.seed, epochs=epochs, batch_size=settings["batch_size"],
+                total_seconds=sum(history["seconds"]), cpu=cpu_name())
+    (DOCS / f"{args.config}_history.json").write_text(json.dumps({**meta, **history}, indent=1))
     plot_history(history, f"{args.config}: best validation accuracy {max(history['val_acc']) * 100:.2f}%",
                  DOCS / f"{args.config}_curves.png")
-    print(f"final val acc {history['val_acc'][-1] * 100:.2f}%  "
-          f"total time {sum(history['seconds']):.0f}s  -> docs/{args.config}_*")
+    print(f"final val acc {history['val_acc'][-1] * 100:.2f}%  total time {meta['total_seconds']:.0f}s "
+          f"on {meta['cpu']}  -> docs/{args.config}_*, results/{args.config}.npz")
 
 
 if __name__ == "__main__":

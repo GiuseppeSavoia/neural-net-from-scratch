@@ -3,7 +3,7 @@ import gzip
 import numpy as np
 import pytest
 
-from nn.data import DATA_DIR, iterate_minibatches, load_mnist, read_idx
+from nn.data import DATA_DIR, iterate_minibatches, load_mnist, random_shift, read_idx
 
 
 def _write_idx(path, array):
@@ -61,3 +61,18 @@ def test_split_is_deterministic():
     np.testing.assert_array_equal(a["val"][1], b["val"][1])
     c = load_mnist(seed=1)
     assert not np.array_equal(a["val"][1], c["val"][1])
+
+
+def test_random_shift_moves_content_without_losing_it():
+    x = np.zeros((50, 1, 28, 28), dtype=np.float32)
+    x[:, 0, 10:18, 10:18] = 1.0  # content well inside the borders
+    out = random_shift(x, np.random.default_rng(0), max_shift=2)
+    assert out.shape == x.shape and out.dtype == np.float32
+    np.testing.assert_array_equal(out.sum(axis=(1, 2, 3)), x.sum(axis=(1, 2, 3)))
+    # Every shift is a pure translation within +-2 pixels in each direction.
+    for img in out[:, 0]:
+        ys, xs = np.nonzero(img)
+        assert 8 <= ys.min() <= 12 and 8 <= xs.min() <= 12
+        assert ys.max() - ys.min() == 7 and xs.max() - xs.min() == 7
+    # And the shifts are not all the same.
+    assert len({tuple(np.argwhere(img)[0]) for img in out[:, 0]}) > 5

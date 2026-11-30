@@ -39,7 +39,7 @@ def run(names, seeds, epochs_override=None) -> list[dict]:
             model, optimizer, settings = build(name, rng)
             epochs = epochs_override or settings["epochs"]
             h = fit(model, optimizer, data["train"], data["val"], epochs, settings["batch_size"], rng,
-                    lr_schedule=settings["lr_schedule"], verbose=False)
+                    lr_schedule=settings["lr_schedule"], transform=settings["transform"], verbose=False)
             accs.append(h["val_acc"][-1] * 100)
             secs.append(float(np.mean(h["seconds"])))
         row = dict(config=name, label=LABELS[name], val_acc=accs, mean=float(np.mean(accs)),

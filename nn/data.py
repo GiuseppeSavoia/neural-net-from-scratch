@@ -59,3 +59,22 @@ def iterate_minibatches(x: np.ndarray, y: np.ndarray, batch_size: int, rng: np.r
     for start in range(0, len(x), batch_size):
         b = idx[start : start + batch_size]
         yield x[b], y[b]
+
+
+def random_shift(x: np.ndarray, rng: np.random.Generator, max_shift: int = 2) -> np.ndarray:
+    """Translate every image by its own random (dy, dx) in [-max_shift, max_shift], filling with zeros.
+
+    Fully vectorised: pad once, then gather each image's shifted 28x28 window with fancy indexing.
+    """
+    n, c, h, w = x.shape
+    s = max_shift
+    padded = np.pad(x, ((0, 0), (0, 0), (s, s), (s, s)))
+    dy, dx = rng.integers(-s, s + 1, size=(2, n))
+    rows = (s - dy)[:, None] + np.arange(h)  # (N, H)
+    cols = (s - dx)[:, None] + np.arange(w)  # (N, W)
+    return padded[
+        np.arange(n)[:, None, None, None],
+        np.arange(c)[None, :, None, None],
+        rows[:, None, :, None],
+        cols[:, None, None, :],
+    ]
