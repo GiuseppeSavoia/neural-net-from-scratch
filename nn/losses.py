@@ -26,3 +26,14 @@ class SoftmaxCrossEntropy:
         grad = self.probs.copy()
         grad[np.arange(len(self.y)), self.y] -= 1.0
         return grad / len(self.y)
+
+
+class MSE:
+    """Mean squared error over all elements: L = mean((pred - target)^2), dL/dpred = 2 (pred - target) / size."""
+
+    def forward(self, pred: np.ndarray, target: np.ndarray) -> float:
+        self.diff = pred - target
+        return float(np.mean(self.diff ** 2))
+
+    def backward(self) -> np.ndarray:
+        return 2.0 * self.diff / self.diff.size

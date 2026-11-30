@@ -56,6 +56,24 @@ class ReLU(Layer):
         return grad_out * self.mask
 
 
+class SiLU(Layer):
+    """SiLU / swish: f(x) = x * sigmoid(x). Smooth, so its second derivative is not zero almost everywhere
+    as ReLU's is: needed when the network's own second derivative matters (option gamma)."""
+
+    @staticmethod
+    def derivatives(x: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """f(x), f'(x), f''(x)."""
+        s = 0.5 * (1.0 + np.tanh(0.5 * x))  # sigmoid, without overflow for large |x|
+        return x * s, s * (1.0 + x * (1.0 - s)), s * (1.0 - s) * (2.0 + x * (1.0 - 2.0 * s))
+
+    def forward(self, x, training=True):
+        self.x = x  # cached in inference too: input gradients (Greeks) are taken in inference mode
+        return self.derivatives(x)[0]
+
+    def backward(self, grad_out):
+        return grad_out * self.derivatives(self.x)[1]
+
+
 class Flatten(Layer):
     """(N, ...) -> (N, prod(...))."""
 
