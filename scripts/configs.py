@@ -43,7 +43,21 @@ def cnn(rng, dropout: float = 0.3) -> Sequential:
     ])
 
 
-ARCHITECTURES = {"mlp": mlp, "cnn": cnn}
+def cnn_vgg(rng, dropout: float = 0.3) -> Sequential:
+    """VGG-style CNN: two blocks of two 3x3 convs (32 then 64 channels), each conv followed by BN and ReLU,
+    each block ending in a 2x2 max pool; then Dense 128 -> BN -> ReLU -> Dropout -> Dense 10."""
+    def block(c_in, c_out):
+        return [Conv2D(c_in, c_out, 3, rng, pad=1), BatchNorm(c_out), ReLU(),
+                Conv2D(c_out, c_out, 3, rng, pad=1), BatchNorm(c_out), ReLU(), MaxPool2D(2)]
+    return Sequential([
+        *block(1, 32), *block(32, 64),
+        Flatten(),
+        Dense(64 * 7 * 7, 128, rng), BatchNorm(128), ReLU(), Dropout(dropout, rng),
+        Dense(128, 10, rng),
+    ])
+
+
+ARCHITECTURES = {"mlp": mlp, "cnn": cnn, "cnn_vgg": cnn_vgg}
 
 ADAM = ("adam", dict(lr=1e-3))
 ADAM_WD = ("adam", dict(lr=1e-3, weight_decay=0.05))  # decoupled (AdamW-style) weight decay
@@ -65,6 +79,7 @@ MLP_ABLATION = list(CONFIGS)
 CNN_SETTINGS = dict(epochs=15, batch_size=128, lr_schedule=cosine_schedule)
 CONFIGS["cnn_no_augmentation"] = dict(arch="cnn", model={}, opt=ADAM, settings=CNN_SETTINGS)
 CONFIGS["cnn"] = dict(arch="cnn", model={}, opt=ADAM, settings={**CNN_SETTINGS, "transform": random_shift})
+CONFIGS["cnn_vgg"] = dict(arch="cnn_vgg", model={}, opt=ADAM, settings={**CNN_SETTINGS, "transform": random_shift})
 LABELS = {
     "mlp_baseline": "SGD (baseline)",
     "mlp_momentum": "+ momentum 0.9",
@@ -75,6 +90,7 @@ LABELS = {
     "mlp_weight_decay": "+ weight decay 0.05",
     "cnn_no_augmentation": "CNN",
     "cnn": "CNN + random shifts of up to 2 px",
+    "cnn_vgg": "VGG-style 3x3 CNN + random shifts",
 }
 
 DEFAULTS = dict(epochs=20, batch_size=64, lr_schedule=None, transform=None)

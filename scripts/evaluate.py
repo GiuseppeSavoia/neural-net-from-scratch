@@ -1,8 +1,8 @@
 """Evaluate a trained model on the validation or the test split.
 
 Usage:
-    python scripts/evaluate.py --config cnn --split val
-    python scripts/evaluate.py --config cnn --split test   # once, at the very end
+    python scripts/evaluate.py --config cnn_vgg --split val
+    python scripts/evaluate.py --config cnn_vgg --split test   # once, at the very end
 
 The test split is the honest final measurement, so it is guarded: a second run
 refuses to overwrite docs/test_result.json unless --force is given. Predictions
@@ -42,7 +42,7 @@ def git_commit() -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", choices=sorted(CONFIGS), default="cnn")
+    parser.add_argument("--config", choices=sorted(CONFIGS), default="cnn_vgg")
     parser.add_argument("--split", choices=["val", "test"], default="val")
     parser.add_argument("--force", action="store_true", help="allow re-running the test evaluation")
     args = parser.parse_args()

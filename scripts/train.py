@@ -1,6 +1,7 @@
 """Train a model on MNIST and save its learning curves.
 
 Usage:
+    python scripts/train.py                         # final model (cnn_vgg)
     python scripts/train.py --config mlp_baseline
 
 Only the train and validation splits are used here. The test set is touched
@@ -61,7 +62,7 @@ def plot_history(history: dict, title: str, path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--config", choices=sorted(CONFIGS), default="mlp_baseline")
+    parser.add_argument("--config", choices=sorted(CONFIGS), default="cnn_vgg")
     parser.add_argument("--epochs", type=int, help="override the config's number of epochs")
     parser.add_argument("--seed", type=int, default=0, help="seed for initialisation and batch order")
     args = parser.parse_args()
