@@ -20,16 +20,20 @@ def evaluate(model, x: np.ndarray, y: np.ndarray, batch_size: int = 1000) -> tup
 
 
 def fit(model, optimizer, train, val, epochs: int, batch_size: int, rng: np.random.Generator,
-        transform=None, verbose: bool = True) -> dict:
+        transform=None, lr_schedule=None, verbose: bool = True) -> dict:
     """Train with mini-batch gradient descent and return the per-epoch history.
 
     train_loss / train_acc are running averages over the epoch's mini-batches
     (training mode); val_loss / val_acc are measured in inference mode after each epoch.
     `transform(x_batch, rng)`, if given, is applied to each training batch (data augmentation).
+    `lr_schedule(epoch, epochs)`, if given, returns the multiplier of the initial learning rate for each epoch.
     """
     loss_fn = SoftmaxCrossEntropy()
     history = {k: [] for k in ("train_loss", "train_acc", "val_loss", "val_acc", "seconds")}
+    base_lr = optimizer.lr
     for epoch in range(1, epochs + 1):
+        if lr_schedule is not None:
+            optimizer.lr = base_lr * lr_schedule(epoch - 1, epochs)
         start = time.perf_counter()
         total_loss, correct, seen = 0.0, 0, 0
         for xb, yb in iterate_minibatches(*train, batch_size, rng):

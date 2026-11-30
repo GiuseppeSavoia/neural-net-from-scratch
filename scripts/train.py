@@ -22,26 +22,11 @@ from matplotlib.ticker import MaxNLocator
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from configs import CONFIGS, build  # noqa: E402
 from nn.data import load_mnist  # noqa: E402
-from nn.layers import Dense, Flatten, ReLU  # noqa: E402
-from nn.model import Sequential  # noqa: E402
-from nn.optim import SGD  # noqa: E402
 from nn.train import fit  # noqa: E402
 
 DOCS = ROOT / "docs"
-
-
-def mlp_baseline(rng):
-    model = Sequential([
-        Flatten(),
-        Dense(784, 256, rng), ReLU(),
-        Dense(256, 128, rng), ReLU(),
-        Dense(128, 10, rng),
-    ])
-    return model, SGD(model.layers, lr=0.1), {"epochs": 20, "batch_size": 64}
-
-
-CONFIGS = {"mlp_baseline": mlp_baseline}
 
 
 def plot_history(history: dict, title: str, path: Path) -> None:
@@ -67,15 +52,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", choices=sorted(CONFIGS), default="mlp_baseline")
     parser.add_argument("--epochs", type=int, help="override the config's number of epochs")
-    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--seed", type=int, default=0, help="seed for initialisation and batch order")
     args = parser.parse_args()
 
     rng = np.random.default_rng(args.seed)
-    data = load_mnist(seed=args.seed)
-    model, optimizer, settings = CONFIGS[args.config](rng)
+    data = load_mnist()  # the train / validation split always uses seed 0
+    model, optimizer, settings = build(args.config, rng)
     epochs = args.epochs or settings["epochs"]
 
-    history = fit(model, optimizer, data["train"], data["val"], epochs, settings["batch_size"], rng)
+    history = fit(model, optimizer, data["train"], data["val"], epochs, settings["batch_size"], rng,
+                  lr_schedule=settings["lr_schedule"])
 
     DOCS.mkdir(exist_ok=True)
     (DOCS / f"{args.config}_history.json").write_text(json.dumps(history, indent=1))
