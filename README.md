@@ -218,7 +218,7 @@ Train any configuration from `scripts/configs.py`:
 python scripts/train.py --config cnn
 ```
 
-Option-pricing surrogate (hyperparameter sweep about 15 min, training about 6 min). The test
+Option-pricing surrogate (hyperparameter sweep about 17 min, training about 6 min). The test
 command refuses to run twice without `--force`:
 
 ```bash
