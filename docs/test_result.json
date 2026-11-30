@@ -1,0 +1,8 @@
+{
+ "config": "cnn_vgg",
+ "accuracy": 0.9959,
+ "errors": 41,
+ "n": 10000,
+ "commit": "d9faa87",
+ "date": "2026-11-30"
+}
