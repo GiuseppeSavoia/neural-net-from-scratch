@@ -18,6 +18,30 @@ number of epochs) had been made on a separate validation split. The result is re
 
 ![Training curves of the final model](docs/cnn_vgg_curves.png)
 
+## What this project demonstrates
+
+- **Deep learning below the library level.**
+  - Every layer's forward and backward pass is derived and written by hand, convolution and batch norm
+    included.
+  - A numerical gradient check proves each one, so the maths can be verified rather than trusted.
+  - im2col / col2im and a memory-layout optimisation make a CNN trainable in pure NumPy on a laptop CPU.
+- **Honest experimental discipline.** This is the same discipline that keeps a backtest from being overfit.
+  - Train, validation and test splits are separate. Every choice was made on validation, and the test set was
+    used once; a guard in the code enforces this and records the commit.
+  - The ablation is run over several seeds, with standard deviations. It also reports what did *not* help.
+  - Validation and test are compared with an explicit standard-error argument.
+- **Machine learning applied to quantitative finance.**
+  - A network prices options, and its Greeks are exact derivatives of the network.
+    - Reverse mode gives delta, vega, theta and rho.
+    - Second-order forward mode gives gamma.
+    - This is the idea behind adjoint algorithmic differentiation (AAD), which banks use to compute risk.
+  - The Black-Scholes reference is itself validated.
+  - The limits are stated plainly. For Black-Scholes the closed form is faster than the surrogate, and nothing
+    forces the learned price to be arbitrage-free.
+
+What it is not: MNIST at 99.6% is a well-known benchmark, so the value is in *how* the result was reached, not in
+the number. The code favours readability over production concerns: there is no GPU support and no packaging.
+
 ## What I implemented by hand
 
 Everything under [`nn/`](nn/) (about 600 lines), in NumPy only:
